@@ -36,6 +36,42 @@ AppDaemon adds every sub-directory of `apps/` to `sys.path`, so a shared module
 in `apps/home_lib/home_lib.py` is importable by bare name (`from home_lib import
 ...`) from any app. Each app directory can be independently `git pull`ed.
 
+## Required `appdaemon:` settings
+
+`appdaemon.yaml` itself is not in git (it holds the HA token), so the settings
+every server needs are kept in [`appdaemon.yaml.example`](appdaemon.yaml.example).
+Copy the parts you're missing into the real file; don't replace it, because
+`install_app.py`'s managed blocks live there too.
+
+The one that matters for app repos is `exclude_dirs`:
+
+```yaml
+appdaemon:
+  exclude_dirs:
+    - install
+    - tests
+```
+
+**Why:** AppDaemon (verified on 4.5.13) walks everything under `apps/` and
+loads each `.py` it finds under its **bare module name**. Two files with the
+same name in different apps therefore clash. Once app dirs are git clones,
+their `tests/` folders land in the live tree, and files like
+`tests/test_engine.py` exist in more than one app (e.g. bdl_modes and
+bdl_shuttle). `install/` holds `install_app.py` fragments and `hook.py`, which
+must not be loaded as modules either.
+
+- `exclude_dirs` takes folder **names**, not paths, and matches them at any
+  depth (`apps/<app>/tests/` is skipped). It applies to `.py` and app
+  `.yaml`/`.toml` discovery. AppDaemon always adds `__pycache__`, `build` and
+  `.venv` itself.
+- It's read **only at startup**: restart the container after changing it
+  (`sudo systemctl restart appdaemon` on appdaemon.bdl;
+  `docker compose restart appdaemon` on appdaemon.mi).
+- Check: after the restart the AppDaemon log shows no `test_*` modules loaded
+  and every app initializes.
+- `install_app.py` never edits this section (it only touches its own markers),
+  so set it by hand once per server.
+
 ## Run it
 
 ```sh
