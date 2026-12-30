@@ -1,0 +1,21 @@
+# Reference for the settings every AppDaemon server in this setup needs.
+# The real conf/appdaemon.yaml is NOT in git (it holds the HA token). Merge
+# what's missing into it by hand; don't overwrite it, because install_app.py
+# keeps its managed blocks in that file. See README "Required appdaemon: settings".
+# appdaemon.yaml is read only at startup: restart the container after editing.
+
+appdaemon:
+  # Folder names (matched at any depth under apps/) that AppDaemon must not scan
+  # for .py modules or app .yaml files. AppDaemon indexes modules by bare name,
+  # so per-app tests/ (test_engine.py, conftest.py, ...) collide across app
+  # clones. install/ holds install_app.py fragments and hook.py.
+  # __pycache__, build and .venv are always added by AppDaemon itself.
+  exclude_dirs:
+    - install
+    - tests
+  # ... time_zone, latitude, longitude, elevation, plugins: (HASS url + token
+  # via !secret), etc. stay as they are on each server.
+
+# logs:
+#   Per-app named logs are added here by install_app.py between
+#   "# >>> <app>:logs (install_app.py) >>>" markers. Don't hand-edit those.
